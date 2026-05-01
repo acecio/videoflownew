@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>VideoFlow — Drop a Link. Get the Video.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--bg2:#0a0a0a;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--dim:rgba(255,255,255,0.92);--dim2:rgba(255,255,255,0.6)}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:#fff;font-family:'Geist Mono',monospace;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:2px}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 48px;height:64px;background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-link{font-size:12px;color:var(--dim);letter-spacing:.5px;text-decoration:none;transition:color .2s}
+.nav-link:hover{color:#fff}
+.btn-nav{background:#fff;color:#000;font-family:'Geist Mono',monospace;font-size:12px;font-weight:700;padding:9px 22px;border-radius:8px;border:none;cursor:pointer;letter-spacing:.5px;text-decoration:none;display:inline-block;transition:opacity .2s}
+.btn-nav:hover{opacity:.85}
+
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:100px 24px 80px;text-align:center}
+.hero::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,0.11) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 40%,transparent 100%);pointer-events:none}
+.hero::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,transparent 30%,rgba(0,0,0,0.96) 100%);pointer-events:none}
+.hero-content{position:relative;z-index:2;max-width:960px;width:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border2);border-radius:100px;padding:6px 16px;font-size:11px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:48px;animation:fadeUp .6s ease both}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+#dot-canvas{display:block;margin:0 auto 32px;max-width:100%;animation:fadeUp .8s ease .1s both}
+.hero-sub{font-size:16px;color:var(--dim);line-height:1.7;max-width:520px;margin:0 auto 48px;animation:fadeUp .8s ease .2s both}
+.hero-sub b{color:#fff;font-weight:600}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:fadeUp .8s ease .3s both}
+.btn-primary{background:#fff;color:#000;font-family:'Geist Mono',monospace;font-size:14px;font-weight:700;padding:14px 36px;border-radius:10px;border:none;cursor:pointer;letter-spacing:.5px;transition:opacity .2s,box-shadow .2s;text-decoration:none;display:inline-block}
+.btn-primary:hover{opacity:.9;box-shadow:0 0 40px rgba(255,255,255,0.18)}
+.btn-ghost{background:transparent;color:var(--dim);font-family:'Geist Mono',monospace;font-size:14px;padding:14px 32px;border-radius:10px;border:1px solid var(--border2);cursor:pointer;letter-spacing:.5px;text-decoration:none;display:inline-block;transition:color .2s,border-color .2s}
+.btn-ghost:hover{color:#fff;border-color:rgba(255,255,255,0.3)}
+.hero-note{margin-top:28px;font-size:11px;color:var(--dim2);letter-spacing:.5px;animation:fadeUp .8s ease .4s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scroll-line{width:1px;height:48px;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,0.3),rgba(255,255,255,0));animation:spulse 2s ease infinite}
+@keyframes spulse{0%,100%{opacity:.5}50%{opacity:1}}
+.scroll-text{font-size:10px;color:var(--dim2);letter-spacing:2px;text-transform:uppercase}
+
+.proof-bar{border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:20px 48px;display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap;background:#0a0a0a}
+.proof-item{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}
+.proof-num{font-size:20px;font-weight:800;color:#fff}
+
+.section{padding:100px 48px;max-width:1100px;margin:0 auto}
+.section-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim2);margin-bottom:16px}
+.section-title{font-size:clamp(28px,4vw,44px);font-weight:700;line-height:1.15;margin-bottom:16px;letter-spacing:-1px}
+.section-sub{font-size:15px;color:var(--dim);line-height:1.7;max-width:540px}
+
+.how-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:60px}
+.how-step{background:#000;padding:36px 32px;transition:background .2s}
+.how-step:hover{background:rgba(255,255,255,0.025)}
+.step-num{font-size:11px;letter-spacing:2px;color:var(--dim2);margin-bottom:20px}
+.step-icon{font-size:28px;margin-bottom:16px;display:block}
+.step-title{font-size:17px;font-weight:700;margin-bottom:10px}
+.step-desc{font-size:13px;color:var(--dim);line-height:1.7}
+
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.bento-card{background:#0a0a0a;border:1px solid var(--border);border-radius:14px;padding:28px;position:relative;overflow:hidden;transition:border-color .25s,background .25s}
+.bento-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,0.04) 0%,transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
+.bento-card:hover::before{opacity:1}
+.bento-card:hover{border-color:rgba(255,255,255,0.18);background:#111}
+.span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}
+.bento-card.big{background:linear-gradient(135deg,#0a0a0a 0%,#111 100%);grid-column:span 4}
+.bento-icon{width:40px;height:40px;background:rgba(255,255,255,0.07);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:18px}
+.bento-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.bento-desc{font-size:13px;color:var(--dim);line-height:1.65}
+.bento-tag{display:inline-block;margin-top:14px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim2);background:rgba(255,255,255,0.05);border:1px solid var(--border);padding:3px 10px;border-radius:100px}
+.live-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid var(--border2);padding:4px 12px;border-radius:100px;font-size:10px;color:var(--dim);margin-bottom:16px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.5s ease infinite}
+
+.url-demo{margin-top:20px;display:flex;flex-direction:column;gap:8px}
+.url-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;font-size:11px;border:1px solid var(--border)}
+.url-row.active{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.15)}
+.url-site{min-width:72px;font-weight:700}
+.url-link{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.url-badge{flex-shrink:0;font-size:10px;padding:2px 8px;border-radius:20px}
+.url-badge.sending{background:rgba(255,255,255,0.15);color:#fff;animation:pulse 1.2s infinite}
+.url-badge.sent{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.7)}
+
+.q-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.q-pill{padding:5px 12px;border-radius:8px;font-size:11px;font-weight:600;border:1px solid var(--border);color:var(--dim)}
+.q-pill.sel{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.35);color:#fff}
+
+.mini-bars{display:flex;align-items:flex-end;gap:4px;height:48px;margin-top:16px}
+.mini-bar{flex:1;background:rgba(255,255,255,0.15);border-radius:3px 3px 0 0;transition:background .2s}
+.mini-bar.peak{background:rgba(255,255,255,0.7)}
+.bento-card:hover .mini-bar{background:rgba(255,255,255,0.22)}
+.bento-card:hover .mini-bar.peak{background:#fff}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:60px}
+.stat-card{background:#0a0a0a;border:1px solid var(--border);border-radius:14px;padding:36px}
+.stat-card.hl{background:#fff;color:#000}
+.stat-card.hl .sc-desc{color:rgba(0,0,0,0.55)}
+.sc-num{font-size:42px;font-weight:800;margin-bottom:8px;line-height:1}
+.sc-title{font-size:16px;font-weight:700;margin-bottom:8px}
+.sc-desc{font-size:13px;color:var(--dim);line-height:1.65}
+
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:60px}
+.price-card{background:#0a0a0a;border:1px solid var(--border);border-radius:14px;padding:32px;position:relative;transition:border-color .2s}
+.price-card:hover{border-color:rgba(255,255,255,0.2)}
+.price-card.featured{border-color:rgba(255,255,255,0.8);box-shadow:0 0 40px rgba(255,255,255,0.07)}
+.price-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#fff;color:#000;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:4px 14px;border-radius:100px;white-space:nowrap}
+.price-name{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim2);margin-bottom:20px}
+.price-amount{font-size:42px;font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:6px}
+.price-period{font-size:12px;color:var(--dim);margin-bottom:28px}
+.price-feats{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:28px}
+.price-feat{font-size:13px;color:var(--dim);padding-left:18px;position:relative;border-bottom:1px solid var(--border);padding-bottom:10px;line-height:1.4}
+.price-feat:last-child{border:none;padding-bottom:0}
+.price-feat::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--dim2)}
+.price-btn{width:100%;padding:12px;border-radius:9px;font-family:'Geist Mono',monospace;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-align:center;display:block;text-decoration:none;border:none;transition:opacity .2s}
+.price-card:not(.featured) .price-btn{background:rgba(255,255,255,0.07);color:#fff;border:1px solid var(--border2)}
+.price-card:not(.featured) .price-btn:hover{background:rgba(255,255,255,0.12)}
+.price-card.featured .price-btn{background:#fff;color:#000}
+.price-card.featured .price-btn:hover{opacity:.85}
+
+.cta-section{padding:100px 48px;text-align:center;border-top:1px solid var(--border);position:relative;overflow:hidden}
+.cta-section::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(255,255,255,0.04) 0%,transparent 70%);pointer-events:none}
+.cta-title{font-size:clamp(32px,5vw,56px);font-weight:800;letter-spacing:-2px;line-height:1.1;margin-bottom:20px}
+.cta-sub{font-size:15px;color:var(--dim);margin-bottom:40px}
+.cta-note{font-size:11px;color:var(--dim2);margin-top:20px;letter-spacing:.5px}
+
+footer{border-top:1px solid var(--border);padding:32px 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.footer-copy{font-size:11px;color:var(--dim2)}
+.footer-links{display:flex;gap:24px}
+.footer-link{font-size:11px;color:var(--dim2);text-decoration:none;transition:color .2s}
+.footer-link:hover{color:#fff}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+
+@media(max-width:768px){
+  nav{padding:0 20px}.nav-links .nav-link{display:none}
+  .section,.cta-section{padding-left:20px;padding-right:20px}
+  .proof-bar{gap:20px;padding:20px}
+  .how-steps,.grid2,.pricing-grid{grid-template-columns:1fr}
+  .bento{grid-template-columns:1fr}
+  .bento-card.span2,.bento-card.span3,.bento-card.span4,.bento-card.big{grid-column:span 1}
+  footer{flex-direction:column;text-align:center}
+}
+</style>
+<script>
+// If user is already logged in, skip landing and go straight to app
+(function(){
+  var t=localStorage.getItem('vf_token');
+  var s=localStorage.getItem('vf_session');
+  var p=localStorage.getItem('vf_phone');
+  if(t||(s&&p)) window.location.replace('/app');
+})();
+</script>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"><span style="font-size:20px">📥</span> videoflow</div>
+  <div class="nav-links">
+    <a class="nav-link" href="#features">Features</a>
+    <a class="nav-link" href="#pricing">Pricing</a>
+    <a class="btn-nav" href="/app">Get Started →</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-content">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>1000+ sites · Sent to Telegram</div>
+    <canvas id="dot-canvas" width="860" height="200"></canvas>
+    <p class="hero-sub">Paste any video link. <b>Pick your quality. Get it in Telegram.</b><br/>VideoFlow downloads from YouTube, TikTok, Instagram & 1000+ more — straight to your Saved Messages.</p>
+    <div class="hero-cta">
+      <a href="/app" class="btn-primary">Start Downloading →</a>
+      <a href="#features" class="btn-ghost">See how it works</a>
+    </div>
+    <p class="hero-note">Free to use · No install · Login with Telegram phone number</p>
+  </div>
+  <div class="scroll-hint">
+    <span class="scroll-text">scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<div class="proof-bar reveal">
+  <div class="proof-item"><span class="proof-num">1000+</span><span>supported sites</span></div>
+  <div class="proof-item"><span class="proof-num">0</span><span>installs needed</span></div>
+  <div class="proof-item"><span class="proof-num">480p</span><span>max quality, lightweight</span></div>
+  <div class="proof-item"><span class="proof-num">⚡</span><span>direct routing on most sites</span></div>
+</div>
+
+<div class="section reveal" id="how">
+  <div class="section-label">How it works</div>
+  <div class="section-title">Three steps to your video</div>
+  <div class="how-steps">
+    <div class="how-step">
+      <div class="step-num">01 — LOGIN</div>
+      <span class="step-icon">📱</span>
+      <div class="step-title">Enter your phone number</div>
+      <div class="step-desc">Type your Telegram phone number. We send an OTP directly to your Telegram app — no passwords, no email required.</div>
+    </div>
+    <div class="how-step">
+      <div class="step-num">02 — PASTE</div>
+      <span class="step-icon">🔗</span>
+      <div class="step-title">Drop your link</div>
+      <div class="step-desc">Paste any video URL. VideoFlow fetches all available qualities instantly. Pick what you want — max 480p.</div>
+    </div>
+    <div class="how-step">
+      <div class="step-num">03 — RECEIVE</div>
+      <span class="step-icon">📲</span>
+      <div class="step-title">Get it in Telegram</div>
+      <div class="step-desc">The video lands in your Saved Messages — ready to watch, forward, or save. No app needed.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section reveal" id="features" style="padding-top:0">
+  <div style="margin-bottom:60px">
+    <div class="section-label">Features</div>
+    <div class="section-title">Everything you need to grab any video</div>
+  </div>
+  <div class="bento">
+    <div class="bento-card big">
+      <div class="live-badge"><span class="live-dot"></span> Processing now</div>
+      <div class="bento-title" style="font-size:22px">Paste. Pick Quality. Done.</div>
+      <div class="bento-desc">Drop any link and instantly see every available format up to 480p. Pick your quality, hit send, and the video arrives in your Telegram Saved Messages within seconds.</div>
+      <div class="url-demo">
+        <div class="url-row active"><span class="url-site">YouTube</span><span class="url-link">youtube.com/watch?v=dQw4w9WgXcQ</span><span class="url-badge sending">↓ sending</span></div>
+        <div class="url-row"><span class="url-site">TikTok</span><span class="url-link">tiktok.com/@user/video/123456</span><span class="url-badge sent">✓ sent</span></div>
+        <div class="url-row"><span class="url-site">Instagram</span><span class="url-link">instagram.com/reel/Abc123XYZ</span><span class="url-badge sent">✓ sent</span></div>
+      </div>
+      <span class="bento-tag">No install · No CLI · No BS</span>
+    </div>
+    <div class="bento-card span2">
+      <div class="bento-icon">🎬</div>
+      <div class="bento-title">Quality Picker</div>
+      <div class="bento-desc">See every available format before downloading. Max 480p to keep files fast and free.</div>
+      <div class="q-row"><div class="q-pill sel">480p</div><div class="q-pill">360p</div><div class="q-pill">240p</div><div class="q-pill">144p</div><div class="q-pill">Audio</div></div>
+      <span class="bento-tag">Best available · Per link</span>
+    </div>
+    <div class="bento-card span2">
+      <div class="bento-icon">📊</div>
+      <div class="bento-title">Analytics</div>
+      <div class="bento-desc">Track every download — site, quality, date, status. Charts for activity and top sources.</div>
+      <div class="mini-bars">
+        <div class="mini-bar" style="height:30%"></div><div class="mini-bar" style="height:50%"></div><div class="mini-bar" style="height:40%"></div><div class="mini-bar peak" style="height:100%"></div><div class="mini-bar" style="height:70%"></div><div class="mini-bar" style="height:55%"></div><div class="mini-bar" style="height:45%"></div><div class="mini-bar" style="height:80%"></div><div class="mini-bar" style="height:35%"></div><div class="mini-bar" style="height:60%"></div><div class="mini-bar" style="height:90%"></div><div class="mini-bar" style="height:50%"></div>
+      </div>
+    </div>
+    <div class="bento-card span2">
+      <div class="bento-icon">⚡</div>
+      <div class="bento-title">Zero Bandwidth Routing</div>
+      <div class="bento-desc">For Twitter/X, Instagram, TikTok, Reddit — Telegram fetches the video directly from CDN. Our server sends 0 bytes.</div>
+      <span class="bento-tag">Direct CDN · Free forever</span>
+    </div>
+    <div class="bento-card span2">
+      <div class="bento-icon">🌐</div>
+      <div class="bento-title">1000+ Sites</div>
+      <div class="bento-desc">Powered by yt-dlp. YouTube, TikTok, Twitter/X, Instagram, Reddit, Vimeo and thousands more.</div>
+      <span class="bento-tag">yt-dlp powered</span>
+    </div>
+    <div class="bento-card span2">
+      <div class="bento-icon">🖱️</div>
+      <div class="bento-title">Drag & Drop</div>
+      <div class="bento-desc">Drag a link from any tab and drop it onto the page. Paste on load triggers auto-fetch.</div>
+      <span class="bento-tag">Auto-detect on paste</span>
+    </div>
+  </div>
+</div>
+
+<div class="section reveal" style="padding-top:0">
+  <div class="section-label">Why VideoFlow</div>
+  <div class="section-title">Built different</div>
+  <div class="grid2">
+    <div class="stat-card hl"><div class="sc-num">0</div><div class="sc-title">Things to install</div><div class="sc-desc">No Python. No yt-dlp on your machine. No ffmpeg. Just a browser and a Telegram account.</div></div>
+    <div class="stat-card"><div class="sc-num" style="color:#fff">1000+</div><div class="sc-title">Sites supported</div><div class="sc-desc">We run yt-dlp on our servers — updated automatically. If it has a video, we can grab it.</div></div>
+    <div class="stat-card"><div class="sc-num" style="color:#fff">480p</div><div class="sc-title">Max quality cap</div><div class="sc-desc">Keeps files under Telegram's 50MB limit and keeps our server costs near zero — so it stays free.</div></div>
+    <div class="stat-card"><div class="sc-num" style="color:#fff">OTP</div><div class="sc-title">Secure phone login</div><div class="sc-desc">Enter your number, get an OTP on Telegram. Session starts immediately. No passwords ever.</div></div>
+  </div>
+</div>
+
+<div class="section reveal" id="pricing" style="padding-top:0">
+  <div class="section-label">Pricing</div>
+  <div class="section-title">Simple, transparent</div>
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-name">Free</div>
+      <div class="price-amount">₹0</div>
+      <div class="price-period">always free · no card</div>
+      <ul class="price-feats">
+        <li class="price-feat">10 downloads / day</li>
+        <li class="price-feat">All 1000+ sites</li>
+        <li class="price-feat">Max 480p quality</li>
+        <li class="price-feat">Basic analytics</li>
+      </ul>
+      <a href="/app" class="price-btn">Start for free</a>
+    </div>
+    <div class="price-card featured">
+      <div class="price-badge">Most popular</div>
+      <div class="price-name">Pro</div>
+      <div class="price-amount">₹99</div>
+      <div class="price-period">per month · cancel anytime</div>
+      <ul class="price-feats">
+        <li class="price-feat">Unlimited downloads</li>
+        <li class="price-feat">All 1000+ sites</li>
+        <li class="price-feat">Full analytics dashboard</li>
+        <li class="price-feat">Bulk download queue</li>
+        <li class="price-feat">Priority processing</li>
+      </ul>
+      <a href="/app" class="price-btn">Get Pro</a>
+    </div>
+    <div class="price-card">
+      <div class="price-name">Lifetime</div>
+      <div class="price-amount">₹999</div>
+      <div class="price-period">one-time · forever</div>
+      <ul class="price-feats">
+        <li class="price-feat">Everything in Pro</li>
+        <li class="price-feat">All future features</li>
+        <li class="price-feat">Audio-only extraction</li>
+        <li class="price-feat">Priority support</li>
+      </ul>
+      <a href="/app" class="price-btn">Get Lifetime</a>
+    </div>
+  </div>
+</div>
+
+<div class="cta-section reveal">
+  <div class="cta-title">Drop a link.<br/>Get the video.</div>
+  <p class="cta-sub">Free to start. No install. Just your Telegram number.</p>
+  <a href="/app" class="btn-primary" style="font-size:16px;padding:16px 40px">Get Started Free →</a>
+  <p class="cta-note">Powered by yt-dlp + Telegram</p>
+</div>
+
+<footer>
+  <div class="footer-copy">© 2026 VideoFlow · All rights reserved</div>
+  <div class="footer-links">
+    <a class="footer-link" href="#">Privacy</a>
+    <a class="footer-link" href="#">Terms</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const canvas=document.getElementById('dot-canvas'),ctx=canvas.getContext('2d');
+  function draw(){
+    const W=Math.min(window.innerWidth-48,860),fontSize=Math.max(60,Math.min(130,W*0.15));
+    canvas.width=W;canvas.height=Math.round(fontSize*1.5);ctx.clearRect(0,0,W,canvas.height);
+    const off=document.createElement('canvas');off.width=W;off.height=canvas.height;
+    const oc=off.getContext('2d');oc.fillStyle='#fff';
+    oc.font=`800 ${fontSize}px 'Geist Mono',monospace`;oc.textAlign='center';oc.textBaseline='middle';
+    oc.fillText('videoflow',W/2,canvas.height/2);
+    const data=oc.getImageData(0,0,W,canvas.height).data,dots=[];
+    for(let y=0;y<canvas.height;y+=8)for(let x=0;x<W;x+=8){const i=(y*W+x)*4;if(data[i+3]>80)dots.push({x,y});}
+    let shimX=-W*.3;const shimW=W*.3;
+    function anim(){ctx.clearRect(0,0,W,canvas.height);shimX+=3.5;if(shimX>W*1.3)shimX=-W*.3;
+      dots.forEach(({x,y})=>{const a=.28+Math.max(0,1-Math.abs(x-shimX)/shimW)*.72;
+        ctx.beginPath();ctx.arc(x+2.5,y+2.5,2.5,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${a.toFixed(2)})`;ctx.fill();});
+      requestAnimationFrame(anim);}anim();}
+  document.fonts.ready.then(draw);
+  window.addEventListener('resize',()=>{clearTimeout(window._dr);window._dr=setTimeout(draw,100);});
+})();
+const obs=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('visible');}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+document.querySelectorAll('.bento-card').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');c.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');});});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[phases.setup]
+nixPkgs = ["...", "python311", "nodejs_20", "curl", "xz"]
+
+[phases.install]
+cmds = [
+  "pip install -r requirements.txt --break-system-packages",
+  "mkdir -p /app/ffmpeg_bin && curl -L --retry 5 --retry-delay 2 -o /app/ffmpeg_bin/ff.tar.xz 'https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz'",
+  "cd /app/ffmpeg_bin && tar -xf ff.tar.xz --wildcards '*/ffmpeg' '*/ffprobe' --strip-components=2 && chmod +x ffmpeg ffprobe && rm ff.tar.xz",
+  "/app/ffmpeg_bin/ffmpeg -version | head -1",
+  "git clone --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider.git /app/bgutil-provider",
+  "cd /app/bgutil-provider/server && npm ci --prefer-offline",
+  "cd /app/bgutil-provider/server && npx tsc"
+]
+
+[start]
+cmd = "python saas_bot.py"
